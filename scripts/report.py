@@ -60,3 +60,34 @@ def fig_training():
     axes[1].set_title("The heads form as the loss falls")
     axes[1].legend(loc="lower right", fontsize=8.5)
     save(fig, "fig1_training.png")
+
+
+def fig_heads():
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.2))
+    labels = ["itself", "1 back", "2 back", "3 back", "4 back", "start marker", "elsewhere"]
+    colors = [REF, BLUE, LIGHTBLUE, AQUA, YELLOW, ORANGE, GRID]
+    prof = np.array(MAIN["profile"])
+    left = np.zeros(len(prof))
+    for j, (lab, c) in enumerate(zip(labels, colors)):
+        axes[0].barh(range(len(prof)), prof[:, j], left=left, color=c, edgecolor="white", linewidth=1, label=lab)
+        left += prof[:, j]
+    axes[0].set_yticks(range(len(prof)), [f"head {h}" for h in range(len(prof))])
+    axes[0].invert_yaxis()
+    axes[0].set_xlim(0, 1)
+    axes[0].set_xlabel("share of attention")
+    axes[0].set_title("First layer: where each head looks")
+    axes[0].grid(axis="y", visible=False)
+    axes[0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=4, fontsize=8.5)
+    x = np.arange(len(MAIN["scores"]["induction"][1]))
+    for i, (name, c, lab) in enumerate((("induction", BLUE, "the token after the earlier copy of this one (the answer)"), ("duplicate", YELLOW, "the earlier copy itself"), ("previous", REF, "the previous token"))):
+        vals = MAIN["scores"][name][1]
+        axes[1].bar(x + (i - 1) * 0.27, vals, 0.25, color=c, label=lab)
+        for xi, v in zip(x + (i - 1) * 0.27, vals):
+            axes[1].text(xi, v, f"{v:.2f}", ha="center", va="bottom", fontsize=8)
+    axes[1].set_xticks(x, [f"head {h}" for h in x])
+    axes[1].set_ylim(0, 1)
+    axes[1].set_ylabel("share of attention")
+    axes[1].set_title("Second layer: every head attends to the answer")
+    axes[1].grid(axis="x", visible=False)
+    axes[1].legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), fontsize=8.5)
+    save(fig, "fig2_heads.png")
