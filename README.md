@@ -195,3 +195,32 @@ One head per layer, the minimal form of the published circuit, is as good as fou
 - **Running tests while another project's experiments were using both cores** made an 8-second test suite take 10 minutes. Nothing was wrong with either.
 
 ---
+
+## 6. Limitations
+
+- **A synthetic task designed to require induction.** In language models induction heads coexist with everything else and are found among hundreds of heads; nothing here shows how to find them there.
+- **Tiny models** (at most 108,160 parameters), one width, one vocabulary size.
+- **Learned absolute position embeddings.** Models with relative or rotary positions may form a cleaner previous-token head and generalise across lengths; not tested.
+- **Path cutting is all-or-nothing per first-layer head.** It shows that the key path is necessary, not which directions within it carry the signal.
+- **Mean ablation over the batch and positions** is one of several conventions; resample ablation might give different magnitudes.
+- **The detailed head table is for one seed.** The path-cut result is replicated across five; individual head roles differ between seeds.
+- **No analysis of the QK and OV matrices' eigenstructure**, which is how the original work characterises copying and matching.
+- **The copying score is measured through the direct path only.**
+
+---
+
+## 7. Reproducing
+
+Requirements: Python 3.10 or later, PyTorch (CPU), NumPy, Matplotlib, pytest.
+
+```bash
+pip install -r requirements.txt
+python3 -m pytest -q                  # 22 tests, about 8 seconds
+python3 examples/inspect_model.py     # uses the saved model; instant
+python3 experiments/run_all.py        # trains 12 models and analyses them: about 5 minutes on two cores
+python3 scripts/report.py
+```
+
+`--quick` trains for 300 steps in under a minute. Runs are seeded; exact numbers depend on the PyTorch version.
+
+---
