@@ -97,3 +97,37 @@ Definitions in full: [`docs/DESIGN.md`](docs/DESIGN.md).
 ## 4. Results
 
 Full tables: [`results/tables.md`](results/tables.md). Losses are on the second block, measured at block length 16.
+
+### 4.1 Training
+
+![Training](results/figures/fig1_training.png)
+
+| Model | Runs | Final loss | Fell below half of guessing at step |
+|---|---:|---|---|
+| One layer, 4 heads | 3 | 1.91, 2.35, 1.95 | never |
+| Two layers, 4 heads each | 5 | 0.18, 0.37, 0.22, 0.30, 0.30 | 600, 600, 600, 500, 600 |
+
+- **One layer gets partway** (to about 2.0) by a positional guess: its heads put a quarter of their attention on the right position without being able to check which token is there.
+- **Two layers go through a single transition.** Nothing happens for 300 steps; by step 800 most of the task is solved.
+- **The first half stays unpredictable**, as it must: loss 3.6 to 3.9 there, slightly worse than the 3.43 of an honest uniform guess.
+
+### 4.2 What each head does
+
+![Heads](results/figures/fig2_heads.png)
+
+Main model (seed 0):
+
+| Head | Attention to the answer | To the previous token | Loss with it averaged out (intact: 0.18) | Restored by patching it | Copying score |
+|---|---:|---:|---:|---:|---:|
+| Layer 1, head 0 | 0.00 | 0.35 | 0.33 | 9% | – |
+| Layer 1, head 1 | 0.00 | 0.33 | 0.38 | 10% | – |
+| Layer 1, head 2 | 0.01 | 0.07 | 0.59 | 9% | – |
+| Layer 1, head 3 | 0.00 | 0.27 | 0.25 | 8% | – |
+| Layer 2, head 0 | 0.72 | 0.00 | 0.42 | 51% | 0.74 |
+| Layer 2, head 1 | 0.70 | 0.00 | 0.46 | 48% | 0.68 |
+| Layer 2, head 2 | 0.69 | 0.00 | 0.37 | 42% | 0.74 |
+| Layer 2, head 3 | 0.70 | 0.00 | 0.36 | 42% | 0.77 |
+
+- **Second layer: four interchangeable induction heads.** Each looks at the answer and, for 68% to 77% of tokens, its output directly raises the logit of the token it looked at. Because there are four, losing one costs little.
+- **First layer: local context, not "the previous token".** Three heads spread attention as roughly 20% on the current token, 30% on the previous, 19% on the one before, 10% on the one before that. The fourth (head 2) puts 39% on the start marker and is the single most costly head to remove.
+- **Patching confirms the direction of information flow**: with the first block corrupted the loss is 5.78; restoring one second-layer head's clean output recovers about half; restoring one first-layer head recovers a tenth.
