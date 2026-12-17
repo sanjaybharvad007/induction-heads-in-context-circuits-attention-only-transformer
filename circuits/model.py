@@ -46,3 +46,15 @@ class AttentionLayer(nn.Module):
         pattern = self.patterns(x, x_query, x_key)
         v = torch.einsum("btd,hde->bhte", x if x_value is None else x_value, self.W_V)
         return torch.einsum("bhte,hed->bhtd", pattern @ v, self.W_O), pattern
+
+
+class Transformer(nn.Module):
+    def __init__(self, config: Config, seed: int = 0):
+        super().__init__()
+        torch.manual_seed(seed)
+        self.config = config
+        self.embed = nn.Embedding(config.vocab, config.width)
+        self.position = nn.Parameter(0.02 * torch.randn(config.max_len, config.width))
+        self.attention = nn.ModuleList(AttentionLayer(config.width, config.heads) for _ in range(config.layers))
+        self.mlps = nn.ModuleList(nn.Sequential(nn.Linear(config.width, 4 * config.width), nn.GELU(), nn.Linear(4 * config.width, config.width)) for _ in range(config.layers)) if config.mlp else None
+        self.unembed = nn.Linear(config.width, config.vocab, bias=False)
