@@ -9,3 +9,14 @@ what followed it. A model that does this has learned to use its context.
 import torch
 
 BOS = 0
+
+
+def repeated(batch: int, length: int, vocab: int, generator, repeats: int = 2):
+    """(batch, 1 + repeats * length) token ids. Tokens 1..vocab-1 are drawn at random; 0 is the start marker."""
+    block = torch.randint(1, vocab, (batch, length), generator=generator)
+    return torch.cat([torch.full((batch, 1), BOS)] + [block] * repeats, dim=1)
+
+
+def unrepeated(batch: int, length: int, vocab: int, generator):
+    """The same shape as repeated(), with nothing to copy: a control."""
+    return torch.cat([torch.full((batch, 1), BOS), torch.randint(1, vocab, (batch, 2 * length), generator=generator)], dim=1)
