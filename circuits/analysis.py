@@ -107,3 +107,20 @@ def composition(model, kind: str = "K") -> list:
             row.append(float((ov1 @ reader).norm() / (ov1.norm() * reader.norm())))
         out.append(row)
     return out
+
+
+@torch.no_grad()
+def copying_score(model, layer: int, head: int) -> float:
+    """Does the head's output, when it attends to a token, raise the logit of that
+    same token? Share of tokens for which the token itself is the top prediction
+    of unembed(OV(embed(token)))."""
+    attn = model.attention[layer]
+    ov = model.embed.weight @ attn.W_V[head] @ attn.W_O[head]     # (vocab, width)
+    logits = model.unembed(ov)[1:, 1:]                            # ordinary tokens only
+    return float((logits.argmax(dim=1) == torch.arange(len(logits))).float().mean())
+
+
+def strongest(scores):
+    """(layer, head, value) of the largest entry of a [layer][head] table."""
+    best = max(((v, layer, h) for layer, row in enumerate(scores) for h, v in enumerate(row)))
+    return best[1], best[2], best[0]
