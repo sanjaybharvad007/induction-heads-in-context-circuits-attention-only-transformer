@@ -157,3 +157,18 @@ The weight-based composition score for the same model:
 | Values | 0.11 | 0.13 | 0.125 |
 
 There is no signal. The score compares whole matrices by Frobenius norm; the circuit evidently uses a few directions among many, and four first-layer heads share the work. A unit test confirms the score *can* reach 0.25 when one head's key reads everything another writes, so the statistic is implemented correctly; it is simply not sensitive enough here. Only the interventions settle the question.
+
+### 4.4 Is it an algorithm?
+
+![Length](results/figures/fig4_length.png)
+
+| Block length at test time | 3 | 4 | 6 | 8 | 12 | 16 | 20 | 24 | 32 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Trained on 8 to 16 | 3.20 | 3.22 | 2.05 | 0.75 | 0.26 | 0.18 | 2.76 | 4.33 | 3.39 |
+| Trained on 2 to 32 | 1.06 | 0.96 | 0.90 | 0.77 | 0.54 | 0.44 | 0.40 | 0.37 | 0.74 |
+
+- **A true "find the earlier copy and continue" rule would work at any length.** The narrow model does not, on either side of its training range, and is already degraded at length 8, the edge of it.
+- **Longer blocks fail partly for a mundane reason**: positions beyond 33 never occurred in training and their embeddings are untrained. Shorter blocks have no such excuse; the model has learned something tied to how far back the copy usually is.
+- **Training on a wider range buys generality and costs accuracy**: with the same 4,000 steps the wide model is worse wherever the narrow one was trained (0.44 against 0.18 at length 16), and it took 2,100 steps instead of 600 to pass half of guessing.
+- **Nothing to copy.** On sequences with no repetition the narrow model's loss on the second half is 5.8. It attends to wherever its rule points and predicts with confidence.
+- **A third copy.** After two copies of a 12-token block, the narrow model's loss on the third is 2.18 (those positions are beyond its training range); the wide model's is 0.26.
