@@ -67,3 +67,12 @@ def test_mean_ablation_makes_a_head_constant():
     assert not torch.allclose(MODEL(TOKENS, ablate={(1, 0): "mean"}), MODEL(TOKENS), atol=1e-4)
     with pytest.raises(ValueError):
         MODEL(TOKENS, ablate={(0, 0): "shuffle"})
+
+
+def test_patching_a_head_with_its_own_output_changes_nothing():
+    cache = {}
+    base = MODEL(TOKENS, cache=cache)
+    assert torch.allclose(MODEL(TOKENS, patch={(1, 1): cache["head_out"][1][:, 1]}), base, atol=1e-6)
+    other = {}
+    MODEL(data.repeated(5, 6, 12, G), cache=other)
+    assert not torch.allclose(MODEL(TOKENS, patch={(1, 1): other["head_out"][1][:, 1]}), base, atol=1e-4)
