@@ -24,3 +24,18 @@ PyTorch for tensors and autograd. About 900 lines including 22 tests. The larges
 Everything here is a toy: 31 token types, random sequences, no language.
 
 ---
+
+## Contents
+
+1. [Summary of findings](#1-summary-of-findings)
+2. [Task and model](#2-task-and-model)
+3. [The measurements](#3-the-measurements)
+4. [Results](#4-results)
+5. [What did not work](#5-what-did-not-work)
+6. [Limitations](#6-limitations)
+7. [Reproducing](#7-reproducing)
+8. [Repository layout](#8-repository-layout)
+9. [Testing](#9-testing)
+10. [References](#10-references)
+
+---
