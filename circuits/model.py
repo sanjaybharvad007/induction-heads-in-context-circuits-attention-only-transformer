@@ -102,3 +102,16 @@ class Transformer(nn.Module):
             if self.mlps is not None:
                 x = x + self.mlps[layer](x)
         return self.unembed(x)
+
+    def n_parameters(self):
+        return sum(p.numel() for p in self.parameters())
+
+    def save(self, path, **extra):
+        torch.save({"config": asdict(self.config), "state": self.state_dict(), **extra}, path)
+
+    @classmethod
+    def load(cls, path):
+        blob = torch.load(path, map_location="cpu", weights_only=False)
+        model = cls(Config(**blob["config"]))
+        model.load_state_dict(blob["state"])
+        return model.eval(), blob
