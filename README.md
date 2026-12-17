@@ -172,3 +172,26 @@ There is no signal. The score compares whole matrices by Frobenius norm; the cir
 - **Training on a wider range buys generality and costs accuracy**: with the same 4,000 steps the wide model is worse wherever the narrow one was trained (0.44 against 0.18 at length 16), and it took 2,100 steps instead of 600 to pass half of guessing.
 - **Nothing to copy.** On sequences with no repetition the narrow model's loss on the second half is 5.8. It attends to wherever its rule points and predicts with confidence.
 - **A third copy.** After two copies of a 12-token block, the narrow model's loss on the third is 2.18 (those positions are beyond its training range); the wide model's is 0.26.
+
+### 4.5 How small can the circuit be?
+
+| Model | Parameters | Loss | Strongest previous-token score |
+|---|---:|---:|---:|
+| 2 layers × 4 heads | 41,984 | 0.18 | 0.35 |
+| 2 layers × 2 heads | 41,984 | 0.14 | 0.45 |
+| 2 layers × 1 head | 41,984 | 0.16 | 0.37 |
+| 2 layers × 4 heads, with MLPs | 108,160 | 0.08 | 0.31 |
+
+One head per layer, the minimal form of the published circuit, is as good as four. Even with a single first-layer head, attention is not concentrated on the previous token (37%).
+
+---
+
+## 5. What did not work
+
+- **The composition score.** I planned to present the K-composition matrix as the main evidence. It was flat. Path cutting was added because of that, and became the main result.
+- **I expected a textbook previous-token head.** The first smoke test showed previous-token scores of 0.06 to 0.13 with the task already solved, and for a while I suspected a different mechanism (duplicate-token heads feeding the queries). The duplicate scores were 0.00 to 0.02 and cutting the query path did nothing, which ruled that out.
+- **Length generalisation failed** in both directions, which I had expected only for longer sequences.
+- **A unit test for the composition score assumed too much**: I asserted that an aligned reader would score more than twice an unaligned one. The largest possible value for a rank-16 writer and a 16-dimensional reader is 0.25, twice the random level and no more.
+- **Running tests while another project's experiments were using both cores** made an 8-second test suite take 10 minutes. Nothing was wrong with either.
+
+---
