@@ -86,3 +86,24 @@ def patching_effects(model, tokens, length: int, generator) -> dict:
     restored = [[(broken - loss_on_truth(corrupted, patch={(layer, h): clean_cache["head_out"][layer][:, h]})) / (broken - clean)
                  for h in range(model.config.heads)] for layer in range(model.config.layers)]
     return {"clean": clean, "corrupted": broken, "restored": restored}
+
+
+@torch.no_grad()
+def composition(model, kind: str = "K") -> list:
+    """How strongly each layer-2 head reads what each layer-1 head wrote
+    (Elhage et al., 2021). For K-composition the layer-2 head's *key* reads the
+    earlier head's output; for Q its query; for V its value.
+
+    Returns [layer-1 head][layer-2 head]: ||A B|| / (||A|| ||B||), which is
+    about 1 / sqrt(width) for unrelated matrices.
+    """
+    first, second = model.attention[0], model.attention[1]
+    out = []
+    for h1 in range(first.heads):
+        ov1 = first.W_V[h1] @ first.W_O[h1]                       # width x width: what head h1 writes, as a function of what it reads
+        row = []
+        for h2 in range(second.heads):
+            reader = {"K": second.W_K[h2], "Q": second.W_Q[h2], "V": second.W_V[h2]}[kind]      # width x head_width
+            row.append(float((ov1 @ reader).norm() / (ov1.norm() * reader.norm())))
+        out.append(row)
+    return out
