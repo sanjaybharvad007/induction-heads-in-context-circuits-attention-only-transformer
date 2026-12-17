@@ -76,3 +76,29 @@ def test_patching_a_head_with_its_own_output_changes_nothing():
     other = {}
     MODEL(data.repeated(5, 6, 12, G), cache=other)
     assert not torch.allclose(MODEL(TOKENS, patch={(1, 1): other["head_out"][1][:, 1]}), base, atol=1e-4)
+
+
+def test_cutting_a_path_is_a_real_but_partial_intervention():
+    base = MODEL(TOKENS)
+    assert torch.allclose(MODEL(TOKENS, sever={}), base)
+    for side in "QKV":
+        assert not torch.allclose(MODEL(TOKENS, sever={0: side}), base, atol=1e-5)
+    # hiding a first-layer head from queries, keys and values together equals removing it for the second layer only:
+    # the head's direct contribution to the output is still there
+    cache = {}
+    MODEL(TOKENS, cache=cache)
+    hidden = MODEL(TOKENS, sever={0: "QKV", 1: "QKV"})
+    stream0 = MODEL.embed(TOKENS) + MODEL.position[:13]
+    out1, _ = MODEL.attention[1].head_outputs(stream0)
+    expected = MODEL.unembed(stream0 + cache["head_out"][0].sum(1) + out1.sum(1))
+    assert torch.allclose(hidden, expected, atol=1e-5)
+
+
+def test_parameter_count_and_save_load(tmp_path):
+    per_layer = 2 * (3 * 32 * 16 + 16 * 32)
+    assert MODEL.n_parameters() == 12 * 32 + 40 * 32 + 2 * per_layer + 32 * 12
+    with_mlp = Transformer(Config(vocab=12, width=32, layers=2, heads=2, max_len=40, mlp=True))
+    assert with_mlp.n_parameters() == MODEL.n_parameters() + 2 * (32 * 128 + 128 + 128 * 32 + 32)
+    MODEL.save(tmp_path / "m.pt", note=1)
+    again, blob = Transformer.load(tmp_path / "m.pt")
+    assert blob["note"] == 1 and torch.equal(again(TOKENS), MODEL(TOKENS))
