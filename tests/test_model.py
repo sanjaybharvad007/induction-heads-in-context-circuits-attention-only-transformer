@@ -51,3 +51,19 @@ def test_the_model_is_the_sum_of_its_heads():
     assert torch.allclose(cache["resid"][1], stream, atol=1e-6)
     stream = stream + cache["head_out"][1].sum(1)
     assert torch.allclose(MODEL.unembed(stream), logits, atol=1e-5)
+
+
+def test_removing_every_head_leaves_only_the_direct_path():
+    everything = {(layer, h): "zero" for layer in range(2) for h in range(2)}
+    direct = MODEL.unembed(MODEL.embed(TOKENS) + MODEL.position[:13])
+    assert torch.allclose(MODEL(TOKENS, ablate=everything), direct, atol=1e-6)
+
+
+def test_mean_ablation_makes_a_head_constant():
+    cache = {}
+    MODEL(TOKENS, ablate={(1, 0): "mean"}, cache=cache)
+    out = cache["head_out"][1][:, 0]
+    assert torch.allclose(out, out[0, 0].expand_as(out), atol=1e-6)
+    assert not torch.allclose(MODEL(TOKENS, ablate={(1, 0): "mean"}), MODEL(TOKENS), atol=1e-4)
+    with pytest.raises(ValueError):
+        MODEL(TOKENS, ablate={(0, 0): "shuffle"})
