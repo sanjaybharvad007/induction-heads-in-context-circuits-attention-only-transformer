@@ -78,3 +78,24 @@ def test_copying_score_extremes():
     with torch.no_grad():
         model.attention[0].W_O[0].copy_(-torch.eye(VOCAB))
     assert analysis.copying_score(model, 0, 0) == 0.0
+
+
+def test_chance_level():
+    assert chance(32) == pytest.approx(math.log(31))
+    model = Transformer(Config(vocab=VOCAB, width=32, layers=2, heads=2), seed=0)
+    tokens = data.repeated(64, LENGTH, VOCAB, torch.Generator().manual_seed(0))
+    with torch.no_grad():
+        first, second = losses(model, tokens, LENGTH)
+    assert float(first) == pytest.approx(chance(VOCAB), rel=0.25) and float(second) == pytest.approx(chance(VOCAB), rel=0.25)
+
+
+@pytest.fixture(scope="module")
+def trained():
+    model, log = train(Config(vocab=VOCAB, width=32, layers=2, heads=2, max_len=32), 1500, lengths=(5, 8), log_every=500)
+    return model, log
+
+
+def test_two_layers_learn_to_copy_and_the_first_copy_stays_unpredictable(trained):
+    model, log = trained
+    assert log[-1]["second"] < 0.5 * chance(VOCAB) and log[-1]["first"] > 0.9 * chance(VOCAB)
+    assert log[-1]["induction"] > 0.3 and [e["step"] for e in log] == [500, 1000, 1500]
