@@ -248,3 +248,29 @@ docs/
 ```
 
 ---
+
+## 9. Testing
+
+- **The model is the sum of its heads**: embeddings plus recorded head outputs reproduce the logits; removing every head leaves exactly the direct path.
+- **No position sees the future**; attention patterns are causal probability distributions.
+- **Interventions do what they say**: mean ablation makes a head's output constant; patching a head with its own output changes nothing and with another input's output does; cutting no path changes nothing; hiding the first layer from queries, keys and values together equals removing it for the second layer only.
+- **Scores recognise hand-built heads**: attention patterns constructed to point at the answer, the previous token, or the earlier copy each score 1.0 on their own measure and 0.0 on the other two.
+- **Composition score**: about `1/√width` for random matrices; 0.25 for a constructed aligned pair.
+- **Copying score**: 1.0 for an identity circuit, 0.0 for its negative.
+- **A trained two-layer model** copies, cannot predict the first block, depends on its context (patching), and fails on the no-repeat control.
+
+---
+
+## 10. References
+
+- Elhage, Nanda, Olsson, Henighan, Joseph, Mann, Askell, Bai, Chen, Conerly, DasSarma, Dragan, Ganguli, Hatfield-Dodds, Hernandez, Jones, Kernion, Lovitt, Ndousse, Amodei, Brown, Clark, Kaplan, McCandlish, Olah. *A Mathematical Framework for Transformer Circuits.* Transformer Circuits Thread, 2021.
+- Olsson, Elhage, Nanda, Joseph, DasSarma, Henighan, Mann, Askell, Bai, Chen, et al. *In-context Learning and Induction Heads.* Transformer Circuits Thread, 2022.
+- Wang, Variengien, Conmy, Shlegeris, Steinhardt. *Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 Small.* ICLR 2023. (Path patching.)
+- Meng, Bau, Andonian, Belinkov. *Locating and Editing Factual Associations in GPT.* NeurIPS 2022. (Activation patching.)
+- Reddy. *The Mechanistic Basis of Data Dependence and Abrupt Learning in an In-Context Classification Task.* ICLR 2024.
+- Singh, Moskovitz, Hill, Chan, Saxe. *What Needs to Go Right for an Induction Head? A Mechanistic Study of In-Context Learning Circuits and Their Formation.* ICML 2024.
+- Vaswani et al. *Attention Is All You Need.* NeurIPS 2017.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
