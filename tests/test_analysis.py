@@ -54,3 +54,27 @@ def test_composition_of_unrelated_matrices_is_about_one_over_root_width():
     for kind in "KQV":
         values = torch.tensor(analysis.composition(model, kind))
         assert values.shape == (4, 4) and values.mean() == pytest.approx(1 / math.sqrt(64), rel=0.25)
+
+
+def test_composition_is_high_when_the_reader_is_aligned_with_the_writer():
+    model = Transformer(Config(vocab=VOCAB, width=64, layers=2, heads=4), seed=0)
+    with torch.no_grad():
+        ov = model.attention[0].W_V[0] @ model.attention[0].W_O[0]
+        u = torch.linalg.svd(ov)[2][:16].T                         # the directions head 0 writes most strongly
+        model.attention[1].W_K[2].copy_(u)
+    k = analysis.composition(model, "K")
+    assert k[0][2] > 1.5 * max(k[0][0], k[0][1], k[0][3]) and k[0][2] > 1.5 * k[1][2]
+    assert k[0][2] == pytest.approx(0.25, abs=0.03)              # a rank-16 writer read in full by a 16-dimensional key: 1 / sqrt(16)
+
+
+def test_copying_score_extremes():
+    model = Transformer(Config(vocab=VOCAB, width=VOCAB, layers=1, heads=1), seed=0)
+    with torch.no_grad():
+        model.embed.weight.copy_(torch.eye(VOCAB))
+        model.unembed.weight.copy_(torch.eye(VOCAB))
+        model.attention[0].W_V[0].copy_(torch.eye(VOCAB))
+        model.attention[0].W_O[0].copy_(torch.eye(VOCAB))
+    assert analysis.copying_score(model, 0, 0) == 1.0
+    with torch.no_grad():
+        model.attention[0].W_O[0].copy_(-torch.eye(VOCAB))
+    assert analysis.copying_score(model, 0, 0) == 0.0
