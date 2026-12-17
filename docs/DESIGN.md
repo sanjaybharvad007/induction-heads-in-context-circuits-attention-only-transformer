@@ -14,3 +14,12 @@ A sequence is `BOS, s₁ … s_L, s₁ … s_L`: position 0 is the start marker,
 Each head has matrices `W_Q, W_K, W_V` (width × head width) and `W_O` (head width × width). Its attention from destination `t` to source `s` is `softmax_s((x_t W_Q)·(x_s W_K) / √head width)` over `s ≤ t`, and its output at `t` is `Σ_s attention(t, s) · x_s W_V W_O`.
 
 Heads are stored with a leading head axis so that per-head outputs come out of one `einsum`.
+
+## Recording and intervening
+
+`forward(tokens, ablate, patch, cache, sever)`:
+
+- `cache` receives, per layer, the residual stream going in, the attention patterns, and each head's output.
+- `ablate[(layer, head)]` is `"zero"` or `"mean"` (the mean over batch and positions).
+- `patch[(layer, head)]` is a tensor that replaces the head's output.
+- `sever[first-layer head]` is a string of `Q`, `K`, `V`. For each letter, the second layer computes that input from the residual stream *minus* the listed heads' outputs. The heads' direct contribution to the logits is untouched.
