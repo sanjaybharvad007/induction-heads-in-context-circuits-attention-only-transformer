@@ -20,3 +20,16 @@ def repeated(batch: int, length: int, vocab: int, generator, repeats: int = 2):
 def unrepeated(batch: int, length: int, vocab: int, generator):
     """The same shape as repeated(), with nothing to copy: a control."""
     return torch.cat([torch.full((batch, 1), BOS), torch.randint(1, vocab, (batch, 2 * length), generator=generator)], dim=1)
+
+
+def corrupt_first_copy(tokens, length: int, vocab: int, generator):
+    """Replace the first copy with different random tokens, leaving the second copy unchanged.
+    The answers are no longer available in the context."""
+    out = tokens.clone()
+    out[:, 1:1 + length] = torch.randint(1, vocab, (len(tokens), length), generator=generator)
+    return out
+
+
+def second_copy_positions(length: int):
+    """Positions whose *next* token is predictable: the last token of the first copy through the second-to-last of the second."""
+    return slice(length, 2 * length)
