@@ -62,3 +62,35 @@ def _job(job):
             result["three_repeats"] = float(torch.nn.functional.cross_entropy(model(data.repeated(256, 12, VOCAB, torch.Generator().manual_seed(9), repeats=3))[:, 24:-1].reshape(-1, VOCAB),
                                                                                 data.repeated(256, 12, VOCAB, torch.Generator().manual_seed(9), repeats=3)[:, 25:].reshape(-1)))
     return name, result
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--out", default=str(ROOT / "results" / "results.json"))
+    ap.add_argument("--checkpoint", default=str(ROOT / "results" / "checkpoints" / "two_layer.pt"))
+    args = ap.parse_args()
+    q = args.quick
+    steps = 300 if q else 4000
+    seeds = 1 if q else 5
+    two = dict(layers=2, heads=4)
+    base = dict(lengths=LENGTHS, log_every=max(50, steps // 40))
+    jobs = [(f"two layers, seed {s}", two, dict(base, seed=s), steps, args.checkpoint if s == 0 else None) for s in range(seeds)]
+    jobs += [(f"one layer, seed {s}", dict(layers=1, heads=4), dict(base, seed=s), steps, None) for s in range(1 if q else 3)]
+    jobs += [("two layers with MLPs", dict(layers=2, heads=4, mlp=True), dict(base, seed=0), steps, None),
+             ("wide lengths", two, dict(base, lengths=(2, 32), seed=0), steps, None),
+             ("one head per layer", dict(layers=2, heads=1), dict(base, seed=0), steps, None),
+             ("two heads per layer", dict(layers=2, heads=2), dict(base, seed=0), steps, None)]
+    t0 = time.time()
+    with Pool(2, initializer=_init) as pool:
+        results = {}
+        for name, result in pool.imap_unordered(_job, jobs):
+            results[name] = result
+            print(f"{name:24s} second-copy loss {result['second']:.3f}  ({time.time() - t0:.0f} s)", flush=True)
+    res = {"vocab": VOCAB, "width": WIDTH, "lengths": list(LENGTHS), "probe_length": PROBE, "steps": steps, "chance": chance(VOCAB), "models": {k: results[k] for k, *_ in jobs}, "seconds": time.time() - t0}
+    pathlib.Path(args.out).write_text(json.dumps(res))
+    print(f"wrote {args.out}")
+
+
+if __name__ == "__main__":
+    main()
