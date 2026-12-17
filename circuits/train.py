@@ -44,3 +44,8 @@ def train(config: Config, steps: int, lengths=(8, 16), batch: int = 64, lr: floa
                     entry["previous"] = max(max(row) for row in scores["previous"])
             log.append(entry)
     return model.eval(), log
+
+
+def chance(vocab: int) -> float:
+    """Loss of guessing uniformly among the vocab - 1 ordinary tokens."""
+    return math.log(vocab - 1)
