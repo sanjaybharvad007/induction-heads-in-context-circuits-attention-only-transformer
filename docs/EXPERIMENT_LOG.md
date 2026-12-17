@@ -32,3 +32,21 @@ Trained on 8 to 16. Loss at length 4: 3.02; 8: 0.57; 16: 0.31; 20: 3.51; 24: 4.5
 ## 4. Tests
 
 22 written; one failed (the composition score of a constructed aligned pair was 0.25, and I had asserted more than twice the unaligned 0.14). The test suite took 597 seconds because another project's experiments were running; alone it takes 8.
+
+## 5. Full run
+
+272 seconds for 12 models at 4,000 steps.
+
+- Two layers, five seeds: 0.18, 0.37, 0.22, 0.30, 0.30. Keys cut: 3.23, 3.48, 3.13, 3.28, 3.36.
+- One layer, three seeds: 1.91, 2.35, 1.95.
+- Previous-token scores are higher than in the 3,000-step smoke test (up to 0.35) and still rising at the end of training.
+- No-repeat control: 5.8.
+- Wide lengths (2 to 32): 0.37 to 1.06 at every length; 2,100 steps to pass half of guessing.
+- One head per layer: 0.16. With MLPs: 0.08.
+
+## Not done
+
+- Relative or rotary position encodings.
+- Finding the directions inside the key path that carry the signal.
+- Eigenvalue analysis of the QK and OV circuits.
+- Larger vocabularies or natural text.
