@@ -131,3 +131,19 @@ def fig_causal():
     axes[2].set_title("The weight-based score sees nothing")
     axes[2].grid(axis="x", visible=False)
     save(fig, "fig3_causal.png")
+
+
+def fig_length():
+    fig, ax = plt.subplots(figsize=(7.6, 4.2))
+    for key, color, label in (("two layers, seed 0", BLUE, f"trained on lengths {R['lengths'][0]} to {R['lengths'][1]}"), ("wide lengths", AQUA, "trained on lengths 2 to 32")):
+        d = M[key]["by_length"]
+        ax.plot(list(d), list(d.values()), color=color, lw=2, marker="o", ms=5, mec="white", label=label)
+    chance_line(ax)
+    lengths = list(MAIN["by_length"])
+    ax.axvspan(lengths.index(str(R["lengths"][0])), lengths.index(str(R["lengths"][1])), color=BLUE, alpha=0.08, lw=0)
+    ax.set_ylim(0, 4.6)
+    ax.set_xlabel("length of the repeated block at test time (shaded: seen in training by the first model)")
+    ax.set_ylabel("loss on the repeated half")
+    ax.set_title("The learned algorithm does not transfer to unseen lengths")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2)
+    save(fig, "fig4_length.png")
