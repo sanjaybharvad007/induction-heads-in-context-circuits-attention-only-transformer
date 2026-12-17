@@ -23,3 +23,20 @@ def head_scores(model, tokens, length: int) -> dict:
         out["previous"].append(pattern[:, :, dest, dest - 1].mean(dim=(0, 2)).tolist())
         out["duplicate"].append(pattern[:, :, dest, dest - length].mean(dim=(0, 2)).tolist())
     return out
+
+
+@torch.no_grad()
+def offset_profile(model, tokens, length: int, layer: int = 0, max_offset: int = 4) -> list:
+    """Where a layer's heads look relative to the current position, averaged over
+    second-copy positions. For each head: attention to offsets 0, -1, ..., -max_offset,
+    then to the start marker, then to everything else."""
+    cache = {}
+    model(tokens, cache=cache)
+    pattern = cache["pattern"][layer]
+    dest = torch.arange(length + 1, 2 * length)
+    out = []
+    for h in range(pattern.shape[1]):
+        near = [float(pattern[:, h, dest, dest - k].mean()) for k in range(max_offset + 1)]
+        start = float(pattern[:, h, dest, 0].mean())
+        out.append(near + [start, max(0.0, 1.0 - sum(near) - start)])
+    return out
