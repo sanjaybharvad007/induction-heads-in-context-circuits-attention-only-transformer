@@ -11,3 +11,24 @@
 - K-composition scores: 0.13 to 0.15 everywhere.
 
 The published circuit predicts a first-layer head with a previous-token score near 1 and a large K-composition score. Neither is there, and the model works.
+
+## 2. A different mechanism?
+
+Hypothesis: first-layer heads find the earlier copy of the current token (duplicate-token heads) and the second layer uses that through its queries.
+
+- Duplicate scores in layer 1: 0.00 to 0.02. No.
+- Q-composition scores: 0.08 to 0.15. Flat too.
+
+Weights and attention scores were not going to settle it. Added path cutting to the model.
+
+- Hidden from queries: 0.42. From values: 0.45. From keys: **3.62**.
+
+So it is K-composition after all; the first-layer heads implement "what came just before" loosely, and the composition score cannot see it.
+
+## 3. Lengths
+
+Trained on 8 to 16. Loss at length 4: 3.02; 8: 0.57; 16: 0.31; 20: 3.51; 24: 4.56.
+
+## 4. Tests
+
+22 written; one failed (the composition score of a constructed aligned pair was 0.25, and I had asserted more than twice the unaligned 0.14). The test suite took 597 seconds because another project's experiments were running; alone it takes 8.
