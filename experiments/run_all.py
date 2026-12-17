@@ -47,3 +47,18 @@ def summarise(model, log):
         out["profile"] = analysis.offset_profile(model, tokens, PROBE, layer=0)
         out["copying"] = [analysis.copying_score(model, 1, h) for h in range(model.config.heads)]
     return out
+
+
+def _job(job):
+    name, cfg_kw, train_kw, steps, save = job
+    cfg = Config(vocab=VOCAB, width=WIDTH, max_len=80, **cfg_kw)
+    model, log = train(cfg, steps, **train_kw)
+    if save:
+        model.save(save, log=log)
+    result = summarise(model, log)
+    if name == "wide lengths" or name.startswith("two layers, seed 0"):
+        with torch.no_grad():
+            result["by_length"] = {str(L): float(losses(model, probe_tokens(L, 256), L)[1]) for L in (3, 4, 6, 8, 12, 16, 20, 24, 32)}
+            result["three_repeats"] = float(torch.nn.functional.cross_entropy(model(data.repeated(256, 12, VOCAB, torch.Generator().manual_seed(9), repeats=3))[:, 24:-1].reshape(-1, VOCAB),
+                                                                                data.repeated(256, 12, VOCAB, torch.Generator().manual_seed(9), repeats=3)[:, 25:].reshape(-1)))
+    return name, result
