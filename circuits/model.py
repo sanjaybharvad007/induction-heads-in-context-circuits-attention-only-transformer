@@ -31,3 +31,18 @@ class AttentionLayer(nn.Module):
         scale = 1.0 / math.sqrt(width)
         self.W_Q, self.W_K, self.W_V = (nn.Parameter(torch.randn(heads, width, self.head_width) * scale) for _ in range(3))
         self.W_O = nn.Parameter(torch.randn(heads, self.head_width, width) * scale)
+
+    def patterns(self, x, x_query=None, x_key=None):
+        """Attention weights, (batch, heads, destination, source). The query and key
+        sides can be given different inputs, to cut one path into the layer."""
+        x_query, x_key = (x if x_query is None else x_query), (x if x_key is None else x_key)
+        q, k = torch.einsum("btd,hde->bhte", x_query, self.W_Q), torch.einsum("btd,hde->bhte", x_key, self.W_K)
+        scores = q @ k.transpose(-1, -2) / math.sqrt(self.head_width)
+        future = torch.triu(torch.ones(x.shape[1], x.shape[1], dtype=torch.bool, device=x.device), diagonal=1)
+        return scores.masked_fill(future, float("-inf")).softmax(dim=-1)
+
+    def head_outputs(self, x, x_query=None, x_key=None, x_value=None):
+        """What each head adds to the residual stream, (batch, heads, position, width)."""
+        pattern = self.patterns(x, x_query, x_key)
+        v = torch.einsum("btd,hde->bhte", x if x_value is None else x_value, self.W_V)
+        return torch.einsum("bhte,hed->bhtd", pattern @ v, self.W_O), pattern
