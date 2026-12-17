@@ -35,3 +35,22 @@ def test_scores_recognise_hand_made_heads(target, expected):
     scores = analysis.head_scores(Fake([one_hot_pattern(target)]), tokens, LENGTH)
     for name in ("induction", "previous", "duplicate"):
         assert scores[name][0][0] == pytest.approx(1.0 if name == expected else 0.0)
+
+
+def test_offset_profile_sums_to_one_and_finds_the_offset():
+    tokens = torch.zeros(1, 2 * LENGTH + 1, dtype=torch.long)
+    prof = analysis.offset_profile(Fake([one_hot_pattern(lambda t: t - 2)]), tokens, LENGTH)[0]
+    assert prof[2] == pytest.approx(1.0) and sum(prof) == pytest.approx(1.0) and len(prof) == 7
+    start = analysis.offset_profile(Fake([one_hot_pattern(lambda t: 0)]), tokens, LENGTH)[0]
+    assert start[5] == pytest.approx(1.0)
+
+
+def test_strongest_picks_the_largest_entry():
+    assert analysis.strongest([[0.1, 0.2], [0.9, 0.3]]) == (1, 0, 0.9)
+
+
+def test_composition_of_unrelated_matrices_is_about_one_over_root_width():
+    model = Transformer(Config(vocab=VOCAB, width=64, layers=2, heads=4), seed=0)
+    for kind in "KQV":
+        values = torch.tensor(analysis.composition(model, kind))
+        assert values.shape == (4, 4) and values.mean() == pytest.approx(1 / math.sqrt(64), rel=0.25)
