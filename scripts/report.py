@@ -28,3 +28,35 @@ MAIN = M["two layers, seed 0"]
 def save(fig, name):
     fig.savefig(FIG / name, bbox_inches="tight", facecolor="white")
     plt.close(fig)
+
+
+def chance_line(ax, label=True):
+    ax.axhline(CHANCE, color=INK, lw=1, ls=":")
+    if label:
+        ax.text(0.99, CHANCE + 0.08, "guessing", fontsize=8.5, ha="right", transform=ax.get_yaxis_transform())
+
+
+def fig_training():
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.2))
+    for i, k in enumerate(ONE):
+        log = np.array(M[k]["log"])
+        axes[0].plot(log[:, 0], log[:, 1], color=ORANGE, lw=1.6, alpha=0.8, label="one layer" if i == 0 else None)
+    for i, k in enumerate(TWO):
+        log = np.array(M[k]["log"])
+        axes[0].plot(log[:, 0], log[:, 1], color=BLUE, lw=1.6, alpha=0.8, label="two layers" if i == 0 else None)
+    chance_line(axes[0])
+    axes[0].set_ylim(0, 4)
+    axes[0].set_xlabel("training steps")
+    axes[0].set_ylabel("loss on the repeated half")
+    axes[0].set_title("One layer cannot learn to copy; two can")
+    axes[0].legend(loc="center", bbox_to_anchor=(0.62, 0.36))
+    log = np.array(MAIN["log"])
+    axes[1].plot(log[:, 0], log[:, 2], color=BLUE, lw=2, label="strongest second-layer head: attention to the answer")
+    axes[1].plot(log[:, 0], log[:, 3], color=AQUA, lw=2, label="strongest first-layer head: attention to the previous token")
+    axes[1].plot(log[:, 0], 1 - log[:, 1] / CHANCE, color=INK, lw=1.5, ls=":", label="share of the task solved (1 − loss ÷ guessing)")
+    axes[1].set_ylim(0, 1)
+    axes[1].set_xlim(0, 2000)
+    axes[1].set_xlabel("training steps")
+    axes[1].set_title("The heads form as the loss falls")
+    axes[1].legend(loc="lower right", fontsize=8.5)
+    save(fig, "fig1_training.png")
