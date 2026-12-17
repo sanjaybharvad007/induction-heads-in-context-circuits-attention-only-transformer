@@ -64,3 +64,25 @@ def ablation_effects(model, tokens, length: int, how: str = "mean") -> dict:
     base = float(losses(model, tokens, length)[1])
     heads = [[float(losses(model, tokens, length, ablate={(layer, h): how})[1]) for h in range(model.config.heads)] for layer in range(model.config.layers)]
     return {"baseline": base, "heads": heads}
+
+
+@torch.no_grad()
+def patching_effects(model, tokens, length: int, generator) -> dict:
+    """Activation patching. Run the model on a corrupted input (first copy replaced,
+    so nothing can be copied), but give one head its output from the clean run.
+    Reports how much of the lost performance each head restores:
+    0 = none, 1 = all of it."""
+    from .train import losses
+    corrupted = data.corrupt_first_copy(tokens, length, model.config.vocab, generator)
+    clean_cache = {}
+    model(tokens, cache=clean_cache)
+
+    def loss_on_truth(inputs, **kw):                              # always scored against the clean sequence's next tokens
+        logits = model(inputs, **kw)
+        ce = torch.nn.functional.cross_entropy(logits[:, :-1].reshape(-1, logits.shape[-1]), tokens[:, 1:].reshape(-1), reduction="none").view(len(tokens), -1)
+        return float(ce[:, data.second_copy_positions(length)].mean())
+
+    clean, broken = loss_on_truth(tokens), loss_on_truth(corrupted)
+    restored = [[(broken - loss_on_truth(corrupted, patch={(layer, h): clean_cache["head_out"][layer][:, h]})) / (broken - clean)
+                 for h in range(model.config.heads)] for layer in range(model.config.layers)]
+    return {"clean": clean, "corrupted": broken, "restored": restored}
