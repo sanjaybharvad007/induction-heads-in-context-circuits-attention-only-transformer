@@ -55,3 +55,12 @@ def path_cut_effects(model, tokens, length: int) -> dict:
         out[side] = {"all": float(losses(model, tokens, length, sever={h: side for h in heads})[1]),
                      "each": [float(losses(model, tokens, length, sever={h: side})[1]) for h in heads]}
     return out
+
+
+@torch.no_grad()
+def ablation_effects(model, tokens, length: int, how: str = "mean") -> dict:
+    """Loss on the second copy with each head removed in turn. Returns {"baseline": x, "heads": [layer][head]}."""
+    from .train import losses
+    base = float(losses(model, tokens, length)[1])
+    heads = [[float(losses(model, tokens, length, ablate={(layer, h): how})[1]) for h in range(model.config.heads)] for layer in range(model.config.layers)]
+    return {"baseline": base, "heads": heads}
