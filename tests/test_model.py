@@ -17,3 +17,17 @@ def test_repeated_sequences_have_the_right_shape_and_structure():
     assert three.shape == (2, 13) and torch.equal(three[:, 1:5], three[:, 9:13])
     control = data.unrepeated(200, 6, 12, G)
     assert control.shape == (200, 13) and not torch.equal(control[:, 1:7], control[:, 7:13])
+
+
+def test_corruption_changes_only_the_first_copy():
+    bad = data.corrupt_first_copy(TOKENS, 6, 12, G)
+    assert torch.equal(bad[:, 7:], TOKENS[:, 7:]) and torch.equal(bad[:, 0], TOKENS[:, 0]) and not torch.equal(bad[:, 1:7], TOKENS[:, 1:7])
+    assert data.second_copy_positions(6) == slice(6, 12)
+
+
+def test_no_position_sees_the_future():
+    base = MODEL(TOKENS)
+    for t in range(1, 13):
+        changed = TOKENS.clone()
+        changed[:, t:] = (changed[:, t:] % 11) + 1
+        assert torch.allclose(MODEL(changed)[:, :t], base[:, :t], atol=1e-5)
