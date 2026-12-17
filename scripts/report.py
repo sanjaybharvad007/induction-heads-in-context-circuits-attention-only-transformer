@@ -91,3 +91,43 @@ def fig_heads():
     axes[1].grid(axis="x", visible=False)
     axes[1].legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), fontsize=8.5)
     save(fig, "fig2_heads.png")
+
+
+def fig_causal():
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.2))
+    names = ["intact", "hidden from\nqueries", "hidden from\nkeys", "hidden from\nvalues"]
+    vals = [[M[k]["path_cut"]["baseline"]] + [M[k]["path_cut"][s]["all"] for s in "QKV"] for k in TWO]
+    mean = np.mean(vals, axis=0)
+    axes[0].bar(range(4), mean, 0.65, color=[REF, AQUA, ORANGE, YELLOW])
+    for i in range(4):
+        axes[0].scatter(np.full(len(vals), i) + np.linspace(-0.15, 0.15, len(vals)), [v[i] for v in vals], s=18, color=INK, zorder=3)
+        axes[0].text(i, max(v[i] for v in vals) + 0.12, f"{mean[i]:.2f}", ha="center", fontsize=8.5)
+    axes[0].axhline(CHANCE, color=INK, lw=1, ls=":")
+    axes[0].text(0.02, CHANCE + 0.08, "guessing", fontsize=8.5, transform=axes[0].get_yaxis_transform())
+    axes[0].set_ylim(0, 4.2)
+    axes[0].set_xticks(range(4), names, fontsize=8.5)
+    axes[0].set_ylabel("loss on the repeated half")
+    axes[0].set_title("Cutting one path between the layers (5 models)")
+    axes[0].grid(axis="x", visible=False)
+    restored = MAIN["patching"]["restored"]
+    labels = [f"L1 h{h}" for h in range(len(restored[0]))] + [f"L2 h{h}" for h in range(len(restored[1]))]
+    vals = restored[0] + restored[1]
+    axes[1].bar(range(len(vals)), [100 * v for v in vals], 0.7, color=[AQUA] * len(restored[0]) + [BLUE] * len(restored[1]))
+    for i, v in enumerate(vals):
+        axes[1].text(i, 100 * v, f"{100 * v:.0f}", ha="center", va="bottom", fontsize=8)
+    axes[1].set_xticks(range(len(vals)), labels, fontsize=8)
+    axes[1].set_ylabel("performance restored, percent")
+    axes[1].set_title("Patching one head's clean output into a broken run")
+    axes[1].grid(axis="x", visible=False)
+    kinds = {"K": "keys", "Q": "queries", "V": "values"}
+    data = [np.array(MAIN["composition"][k]).ravel() for k in kinds]
+    for i, d in enumerate(data):
+        axes[2].scatter(np.full(len(d), i) + np.linspace(-0.2, 0.2, len(d)), d, s=26, color=BLUE, alpha=0.8, edgecolor="white", linewidth=0.5)
+    axes[2].axhline(1 / np.sqrt(R["width"]), color=INK, lw=1, ls=":")
+    axes[2].text(0.99, 1 / np.sqrt(R["width"]) + 0.006, "unrelated matrices", fontsize=8.5, ha="right", transform=axes[2].get_yaxis_transform())
+    axes[2].set_xticks(range(3), [f"read by\n{v}" for v in kinds.values()], fontsize=8.5)
+    axes[2].set_ylim(0, 0.4)
+    axes[2].set_ylabel("composition score from the weights")
+    axes[2].set_title("The weight-based score sees nothing")
+    axes[2].grid(axis="x", visible=False)
+    save(fig, "fig3_causal.png")
