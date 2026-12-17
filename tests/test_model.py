@@ -31,3 +31,23 @@ def test_no_position_sees_the_future():
         changed = TOKENS.clone()
         changed[:, t:] = (changed[:, t:] % 11) + 1
         assert torch.allclose(MODEL(changed)[:, :t], base[:, :t], atol=1e-5)
+
+
+def test_attention_patterns_are_causal_distributions():
+    cache = {}
+    MODEL(TOKENS, cache=cache)
+    assert len(cache["pattern"]) == 2 and cache["pattern"][0].shape == (5, 2, 13, 13)
+    for p in cache["pattern"]:
+        assert torch.allclose(p.sum(-1), torch.ones(5, 2, 13), atol=1e-5) and (p.triu(1) == 0).all()
+    assert cache["head_out"][1].shape == (5, 2, 13, 32) and len(cache["resid"]) == 2
+
+
+def test_the_model_is_the_sum_of_its_heads():
+    cache = {}
+    logits = MODEL(TOKENS, cache=cache)
+    stream = MODEL.embed(TOKENS) + MODEL.position[:13]
+    assert torch.allclose(cache["resid"][0], stream)
+    stream = stream + cache["head_out"][0].sum(1)
+    assert torch.allclose(cache["resid"][1], stream, atol=1e-6)
+    stream = stream + cache["head_out"][1].sum(1)
+    assert torch.allclose(MODEL.unembed(stream), logits, atol=1e-5)
