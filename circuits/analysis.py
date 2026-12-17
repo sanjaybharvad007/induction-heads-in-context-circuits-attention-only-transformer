@@ -40,3 +40,18 @@ def offset_profile(model, tokens, length: int, layer: int = 0, max_offset: int =
         start = float(pattern[:, h, dest, 0].mean())
         out.append(near + [start, max(0.0, 1.0 - sum(near) - start)])
     return out
+
+
+@torch.no_grad()
+def path_cut_effects(model, tokens, length: int) -> dict:
+    """Loss on the second copy when first-layer heads are hidden from the second
+    layer's queries, keys or values. This is a causal test of composition: if
+    hiding a head from the keys breaks the model, the second layer was reading
+    that head's output to decide where to look."""
+    from .train import losses
+    heads = range(model.config.heads)
+    out = {"baseline": float(losses(model, tokens, length)[1])}
+    for side in "QKV":
+        out[side] = {"all": float(losses(model, tokens, length, sever={h: side for h in heads})[1]),
+                     "each": [float(losses(model, tokens, length, sever={h: side})[1]) for h in heads]}
+    return out
