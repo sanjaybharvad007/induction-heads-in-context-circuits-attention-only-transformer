@@ -39,3 +39,40 @@ Everything here is a toy: 31 token types, random sequences, no language.
 10. [References](#10-references)
 
 ---
+
+## 1. Summary of findings
+
+| # | Finding | Section |
+|---|---|---|
+| 1 | **Depth is required.** One-layer models plateau at 1.9 to 2.4 and never get below half of guessing; every two-layer model does so by step 400 to 600. | §4.1 |
+| 2 | **The loss falls in one sharp drop** between steps 300 and 800, while the second-layer heads' attention to the answer rises from 0.05 to 0.6. | §4.1 |
+| 3 | **Every second-layer head is an induction head**: about 70% of its attention goes to the token after the earlier copy, 6% to the earlier copy itself, 0% to the previous token. | §4.2 |
+| 4 | **The circuit is redundant.** Averaging out any single head raises the loss only to 0.25–0.59; patching a single second-layer head into a broken run restores 42% to 51%. | §4.2 |
+| 5 | **K-composition is the mechanism, established by intervention**: across five runs, hiding the first layer from second-layer keys gives 3.13 to 3.48, statistically the same as guessing. | §4.3 |
+| 6 | **The weight-based composition score does not detect it.** K, Q and V scores are all at the level of random matrices. Had I relied on it, I would have concluded there was no composition. | §4.3 |
+| 7 | **"Previous-token head" is a loose description.** The first layer builds a blurred summary of the last few tokens. One head ignores recent tokens and looks at the start marker. | §4.2 |
+| 8 | **The attention-score metric lags the behaviour.** At step 600 the task is 60% solved and the strongest previous-token score is 0.05. | §4.1 |
+| 9 | **The model copies even when there is nothing to copy.** On sequences with no repetition its loss is 5.8, far worse than guessing: it confidently predicts a continuation that is not there. | §4.4 |
+| 10 | **Outside the trained lengths it fails**, in both directions. A model trained on lengths 2 to 32 is acceptable everywhere (0.37 to 1.06) and worse at every length the narrow model was trained on. | §4.4 |
+| 11 | **One head per layer is enough** (loss 0.16), and adding MLPs helps (0.08). | §4.5 |
+
+---
+
+## 2. Task and model
+
+**Task.** A start marker, a block of random tokens, and the same block again:
+
+    BOS  a b c d e f g h   a b c d e f g h
+
+The model predicts each next token. In the first block nothing is predictable (best possible loss: `ln 31 = 3.43`). In the second block everything is, but only by looking back. Block length is drawn uniformly from 8 to 16 at every step, so no fixed offset works.
+
+**Model.** Token and position embeddings, then attention layers that each add to a residual stream, then an unembedding. No layer norm and no MLPs by default, so the output is exactly a sum of terms, one per head, plus the direct path. Width 64, 4 heads per layer, 41,984 parameters with two layers. AdamW, 4,000 steps of 64 sequences.
+
+**Hooks.** Every forward pass can:
+
+- record each head's attention pattern and output;
+- *ablate* a head (replace its output by zero or by its mean);
+- *patch* a head (replace its output by the one from a different input);
+- *sever a path*: hide a first-layer head's output from the queries, the keys or the values of the second layer, while everything else still sees it.
+
+---
