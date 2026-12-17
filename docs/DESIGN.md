@@ -23,3 +23,13 @@ Heads are stored with a leading head axis so that per-head outputs come out of o
 - `ablate[(layer, head)]` is `"zero"` or `"mean"` (the mean over batch and positions).
 - `patch[(layer, head)]` is a tensor that replaces the head's output.
 - `sever[first-layer head]` is a string of `Q`, `K`, `V`. For each letter, the second layer computes that input from the residual stream *minus* the listed heads' outputs. The heads' direct contribution to the logits is untouched.
+
+## Scores from attention patterns
+
+Over second-block destinations `t = L+1 … 2L−1`, the mean attention to:
+
+- `t − L + 1`: **induction** (the answer);
+- `t − 1`: **previous token**;
+- `t − L`: **duplicate** (the earlier copy of the current token).
+
+The **offset profile** of a head is its mean attention to `t, t−1, …, t−4`, to position 0, and to everything else.
