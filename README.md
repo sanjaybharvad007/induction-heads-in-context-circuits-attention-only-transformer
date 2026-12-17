@@ -131,3 +131,29 @@ Main model (seed 0):
 - **Second layer: four interchangeable induction heads.** Each looks at the answer and, for 68% to 77% of tokens, its output directly raises the logit of the token it looked at. Because there are four, losing one costs little.
 - **First layer: local context, not "the previous token".** Three heads spread attention as roughly 20% on the current token, 30% on the previous, 19% on the one before, 10% on the one before that. The fourth (head 2) puts 39% on the start marker and is the single most costly head to remove.
 - **Patching confirms the direction of information flow**: with the first block corrupted the loss is 5.78; restoring one second-layer head's clean output recovers about half; restoring one first-layer head recovers a tenth.
+
+### 4.3 Which path: three interventions against one weight statistic
+
+The figure at the top. Loss when all first-layer heads are hidden from one input of the second layer:
+
+| Run | Intact | Hidden from queries | Hidden from keys | Hidden from values |
+|---|---:|---:|---:|---:|
+| Seed 0 | 0.18 | 0.27 | **3.23** | 0.34 |
+| Seed 1 | 0.37 | 0.29 | **3.48** | 0.52 |
+| Seed 2 | 0.22 | 0.32 | **3.13** | 0.34 |
+| Seed 3 | 0.30 | 0.29 | **3.28** | 0.37 |
+| Seed 4 | 0.30 | 0.26 | **3.36** | 0.43 |
+| One head per layer | 0.16 | 0.28 | **2.74** | 0.33 |
+| With MLPs | 0.08 | 0.13 | **3.26** | 0.13 |
+
+The second layer decides *where to look* by reading, on the key side, what the first layer wrote. Take that away and the model is back to guessing. The query side (the current token itself, straight from the embedding) and the value side (the token to copy, also straight from the embedding) do not need the first layer. This is the published circuit, in every run.
+
+The weight-based composition score for the same model:
+
+| Read by | Lowest pair | Highest pair | Unrelated matrices |
+|---|---:|---:|---:|
+| Keys | 0.11 | 0.15 | 0.125 |
+| Queries | 0.07 | 0.14 | 0.125 |
+| Values | 0.11 | 0.13 | 0.125 |
+
+There is no signal. The score compares whole matrices by Frobenius norm; the circuit evidently uses a few directions among many, and four first-layer heads share the work. A unit test confirms the score *can* reach 0.25 when one head's key reads everything another writes, so the statistic is implemented correctly; it is simply not sensitive enough here. Only the interventions settle the question.
