@@ -76,3 +76,24 @@ The model predicts each next token. In the first block nothing is predictable (b
 - *sever a path*: hide a first-layer head's output from the queries, the keys or the values of the second layer, while everything else still sees it.
 
 ---
+
+## 3. The measurements
+
+| Measurement | Question it answers | Kind |
+|---|---|---|
+| Induction score | Does this head attend to the token after the earlier copy of the current token? | observational |
+| Previous-token and duplicate scores | Does it attend one position back? To the earlier copy itself? | observational |
+| Offset profile | How is a head's attention spread over nearby positions? | observational |
+| Mean ablation | How much worse is the model without this head? | causal |
+| Activation patching | Corrupt the first block so nothing can be copied; give one head its clean output back. How much performance returns? | causal |
+| Path cutting | Hide the first layer from one input of the second layer. Which input matters? | causal |
+| Composition score | `‖A B‖ / (‖A‖ ‖B‖)` between a first-layer head's output matrix and a second-layer head's query, key or value matrix | from weights only |
+| Copying score | Fed a token's embedding, does a head's output raise that token's own logit? | from weights only |
+
+Definitions in full: [`docs/DESIGN.md`](docs/DESIGN.md).
+
+---
+
+## 4. Results
+
+Full tables: [`results/tables.md`](results/tables.md). Losses are on the second block, measured at block length 16.
