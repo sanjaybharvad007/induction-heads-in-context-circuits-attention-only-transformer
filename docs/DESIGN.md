@@ -33,3 +33,18 @@ Over second-block destinations `t = L+1 … 2L−1`, the mean attention to:
 - `t − L`: **duplicate** (the earlier copy of the current token).
 
 The **offset profile** of a head is its mean attention to `t, t−1, …, t−4`, to position 0, and to everything else.
+
+## Causal measurements
+
+- **Ablation**: second-block loss with one head mean-ablated.
+- **Patching**: build a corrupted input by replacing the first block with different random tokens. Run the model on it, but with one head's output taken from the clean run. Score against the clean sequence's next tokens. Report `(corrupted − patched) / (corrupted − clean)`.
+- **Path cutting**: second-block loss with all (or one) first-layer heads severed from Q, K or V.
+
+## Scores from weights
+
+- **Composition** (Elhage et al.): with `OV₁ = W_V W_O` of a first-layer head (width × width) and `R` the second-layer head's `W_K`, `W_Q` or `W_V`, the score is `‖OV₁ R‖_F / (‖OV₁‖_F ‖R‖_F)`. For unrelated matrices this is about `1/√width`.
+- **Copying**: rows of `embed · W_V W_O · unembedᵀ` give, for each token attended to, the logits the head writes. The score is the share of tokens whose own logit is the largest.
+
+## Training
+
+Each step draws one block length uniformly from the range and a fresh batch of 64 sequences. The loss is the mean over all positions. Every 100 steps a fixed probe batch at the longest length gives the two block losses and the strongest induction and previous-token scores, so that the formation of the circuit can be plotted against the loss.
