@@ -224,3 +224,27 @@ python3 scripts/report.py
 `--quick` trains for 300 steps in under a minute. Runs are seeded; exact numbers depend on the PyTorch version.
 
 ---
+
+## 8. Repository layout
+
+```
+circuits/
+  data.py       repeated sequences, a no-repeat control, corruption of the first block
+  model.py      the transformer with per-head recording, ablation, patching and path cutting
+  train.py      training with the loss split into the two blocks
+  analysis.py   head scores, offset profiles, ablation, patching, path cutting, composition and copying scores
+experiments/
+  run_all.py    trains and analyses every model
+scripts/
+  report.py     figures and tables
+examples/       load the model, watch it copy, cut the path
+tests/          22 tests
+results/
+  checkpoints/two_layer.pt   the main model
+  figures/, tables.md, results.json
+docs/
+  DESIGN.md          definitions and implementation notes
+  EXPERIMENT_LOG.md  what was tried, in order
+```
+
+---
